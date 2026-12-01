@@ -1,11 +1,35 @@
 {
  "drills": [
   {
+   "id": "chang-mv",
+   "title": "Chang \u00b7 Mechanical Ventilation",
+   "file": "chang-mv.json",
+   "version": 1795646878,
+   "count": 1576,
+   "group": "Mechanical Ventilation (Chang)"
+  },
+  {
    "id": "rcp201",
    "title": "RCP 201 Midterm",
    "file": "rcp201.json",
    "version": 1791061866,
    "count": 380
+  },
+  {
+   "id": "rcp201-final",
+   "title": "RCP 201 Final \u00b7 Full Exam",
+   "file": "rcp201-final.json",
+   "version": 1796084148,
+   "count": 356,
+   "group": "RCP 201 Final"
+  },
+  {
+   "id": "rcp201-final-review",
+   "title": "RCP 201 Final \u00b7 In-Class Review",
+   "file": "rcp201-final-review.json",
+   "version": 1796084148,
+   "count": 378,
+   "group": "RCP 201 Final"
   },
   {
    "id": "rcp202",
@@ -42,14 +66,6 @@
    "version": 1794989390,
    "count": 160,
    "group": "Trial NBRC Exam"
-  },
-  {
-   "id": "chang-mv",
-   "title": "Chang · Mechanical Ventilation",
-   "file": "chang-mv.json",
-   "version": 1795646878,
-   "count": 1576,
-   "group": "Mechanical Ventilation (Chang)"
   }
  ]
 }
