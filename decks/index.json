@@ -23,6 +23,12 @@
    "name": "Lesson 8 (RCP 202 + 203)",
    "file": "lesson8.json",
    "version": 1793472478
+  },
+  {
+   "id": "rcp201review",
+   "name": "RCP 201 Final \u00b7 In-Class Review",
+   "file": "rcp201review.json",
+   "version": 1796087897
   }
  ]
 }
