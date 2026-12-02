@@ -1250,13 +1250,15 @@
         }).join("")}</div>` : `<div class="done center">Perfect run — nothing missed.</div>`}
       </div>`;
       stage.scrollTop = 0;
-      const si = d.sections.findIndex((x) => x.id === quiz.key), nextSec = si >= 0 ? d.sections[si + 1] : null;
-      actions.innerHTML = `${nextSec ? `<button class="btn" id="q-nextsec">Next section: ${esc(nextSec.title)}</button>` : ""}<button class="btn${nextSec ? " secondary" : ""}" id="q-retake">Retake all ${quiz.all.length}</button>${wrong.length ? `<button class="btn secondary" id="q-redo">Drill the ${wrong.length} missed</button>` : ""}<button class="btn secondary" id="q-back">Back to sections</button>`;
+      // Units in on-screen order: each section, then its sub-topics.
+      const units = d.sections.flatMap((x) => [{ id: x.id, title: x.title, pool: x.q }].concat((x.subs || []).map((sb) => ({ id: sb.id, title: sb.title, pool: x.q.filter((q) => sb.srcs.includes(q.src)) }))));
+      const ui = units.findIndex((x) => x.id === quiz.key), nextSec = ui >= 0 ? units.slice(ui + 1).find((x) => x.pool.length) : null;
+      actions.innerHTML = `${nextSec ? `<button class="btn" id="q-nextsec">Next: ${esc(nextSec.title)}</button>` : ""}<button class="btn${nextSec ? " secondary" : ""}" id="q-retake">Retake all ${quiz.all.length}</button>${wrong.length ? `<button class="btn secondary" id="q-redo">Drill the ${wrong.length} missed</button>` : ""}<button class="btn secondary" id="q-back">Back to sections</button>`;
       $("#q-retake").addEventListener("click", retake);
       const ns = $("#q-nextsec");
       ns && ns.addEventListener("click", () => {
         const pr = drillState.prefs;
-        let list = pr.shuffle ? shuffled(nextSec.q) : nextSec.q.slice();
+        let list = pr.shuffle ? shuffled(nextSec.pool) : nextSec.pool.slice();
         if (pr.count !== "all") list = list.slice(0, +pr.count);
         startQuiz(quiz.did, list, nextSec.title, nextSec.id);
       });
