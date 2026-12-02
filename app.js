@@ -1250,8 +1250,16 @@
         }).join("")}</div>` : `<div class="done center">Perfect run — nothing missed.</div>`}
       </div>`;
       stage.scrollTop = 0;
-      actions.innerHTML = `<button class="btn" id="q-retake">Retake all ${quiz.all.length}</button>${wrong.length ? `<button class="btn secondary" id="q-redo">Drill the ${wrong.length} missed</button>` : ""}<button class="btn secondary" id="q-back">Back to sections</button>`;
+      const si = d.sections.findIndex((x) => x.id === quiz.key), nextSec = si >= 0 ? d.sections[si + 1] : null;
+      actions.innerHTML = `${nextSec ? `<button class="btn" id="q-nextsec">Next section: ${esc(nextSec.title)}</button>` : ""}<button class="btn${nextSec ? " secondary" : ""}" id="q-retake">Retake all ${quiz.all.length}</button>${wrong.length ? `<button class="btn secondary" id="q-redo">Drill the ${wrong.length} missed</button>` : ""}<button class="btn secondary" id="q-back">Back to sections</button>`;
       $("#q-retake").addEventListener("click", retake);
+      const ns = $("#q-nextsec");
+      ns && ns.addEventListener("click", () => {
+        const pr = drillState.prefs;
+        let list = pr.shuffle ? shuffled(nextSec.q) : nextSec.q.slice();
+        if (pr.count !== "all") list = list.slice(0, +pr.count);
+        startQuiz(quiz.did, list, nextSec.title, nextSec.id);
+      });
       const redo = $("#q-redo");
       redo && redo.addEventListener("click", () => startQuiz(quiz.did, shuffled(wrong.map((x) => d.byId[x.id])), "Missed questions", "__missed"));
       $("#q-back").addEventListener("click", () => go("#/drill/" + enc(quiz.did)));
