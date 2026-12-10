@@ -889,7 +889,7 @@
   }
 
   // Study tab is organized by class. An index entry may set "class"; otherwise it comes from the id prefix.
-  const CLASS_ORDER = ["RCP 201", "RCP 202", "RCP 203", "Mechanical Ventilation (Chang)", "Board Exam Prep"];
+  const CLASS_ORDER = ["RCP 103", "RCP 104", "RCP 201", "RCP 202", "RCP 203", "Mechanical Ventilation (Chang)", "Board Exam Prep"];
   const classOf = (x) => x.class || (/^rcp(\d{3})/.test(x.id) ? "RCP " + x.id.slice(3, 6) : /^chang/.test(x.id) ? "Mechanical Ventilation (Chang)" : "Board Exam Prep");
   // Within a class: Final before Midterm, then guides before drills.
   const termRank = (x) => (/final/i.test(x.id + " " + x.title) ? 0 : /midterm/i.test(x.title) || /tier3$|^rcp20\d(-quick)?$/.test(x.id) ? 1 : 2);
