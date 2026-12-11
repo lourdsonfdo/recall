@@ -157,12 +157,11 @@
   window.addEventListener("hashchange", route);
 
   // ---------- decks ----------
-  async function shareRecall(event) {
-    const button = event.currentTarget;
-    const url = new URL("./", document.baseURI).href;
+  // Native share sheet (iMessage, Mail, AirDrop…) → clipboard → a sheet with the link to copy by hand.
+  async function shareLink(button, { url, title, text, label }) {
     if (navigator.share) {
       try {
-        await navigator.share({ title: "Recall", url });
+        await navigator.share(text ? { title, text, url } : { title, url });
         return;
       } catch (e) {
         if (e.name === "AbortError" || e.name === "InvalidStateError") return;
@@ -172,17 +171,17 @@
     if (navigator.clipboard?.writeText) {
       try {
         await navigator.clipboard.writeText(url);
-        return toast("Recall link copied");
+        return toast(`${label} link copied`);
       } catch {
         // The browser can deny clipboard access even when the API is available.
       }
     }
 
     const s = sheet(`
-      <h3 id="share-title">Share Recall</h3>
-      <input class="text-input" aria-label="Recall link" value="${esc(url)}" readonly>
+      <h3 id="share-title">Share ${esc(title)}</h3>
+      <input class="text-input" aria-label="${esc(label)} link" value="${esc(url)}" readonly>
       <div class="group actions"><button class="row">Done</button></div>`,
-      { onClose: () => button.focus() }
+      { onClose: () => button && button.focus() }
     );
     s.el.setAttribute("aria-labelledby", "share-title");
     const link = $("input", s.el);
@@ -190,6 +189,11 @@
     link.select();
     $("button", s.el).addEventListener("click", s.close);
   }
+  const shareRecall = (event) => shareLink(event.currentTarget, { url: new URL("./", document.baseURI).href, title: "Recall", label: "Recall" });
+  // A guide is a static, self-contained page, so the link opens in any browser without the app.
+  const guideUrl = (g) => new URL(`guides/${g.file}`, document.baseURI).href;
+  const shareGuide = (button, g) =>
+    shareLink(button, { url: guideUrl(g), title: g.title, text: `${g.title}${g.subtitle ? ` · ${g.subtitle}` : ""}`, label: "Guide" });
 
   function countsHtml(c) {
     const z = (v, cls) => `<span class="${v ? cls : "z"}">${v}</span>`;
@@ -895,7 +899,9 @@
   const termRank = (x) => (/final/i.test(x.id + " " + x.title) ? 0 : /midterm/i.test(x.title) || /tier3$|^rcp20\d(-quick)?$/.test(x.id) ? 1 : 2);
 
   function renderDrillList() {
-    const guideRow = (g) => `<button class="row drill-row" data-g="${esc(g.id)}"><div class="label"><div class="small">${g.kind === "app" ? "TRAINER" : "STUDY GUIDE"}</div><div class="t">${esc(g.title)}</div><div class="s">${esc(g.subtitle || "")}${g.stat ? " · " + esc(g.stat.split(" · ").slice(0, 2).join(" · ")) : ""}</div></div>${ICON.chev}</button>`;
+    const guideRow = (g) => g.kind === "app"
+      ? `<button class="row drill-row" data-g="${esc(g.id)}"><div class="label"><div class="small">TRAINER</div><div class="t">${esc(g.title)}</div><div class="s">${esc(g.subtitle || "")}${g.stat ? " · " + esc(g.stat.split(" · ").slice(0, 2).join(" · ")) : ""}</div></div>${ICON.chev}</button>`
+      : `<div class="guide-wrap"><button class="row drill-row" data-g="${esc(g.id)}"><div class="label"><div class="small">STUDY GUIDE</div><div class="t">${esc(g.title)}</div><div class="s">${esc(g.subtitle || "")}${g.stat ? " · " + esc(g.stat.split(" · ").slice(0, 2).join(" · ")) : ""}</div></div></button><button class="guide-share" data-share="${esc(g.id)}" aria-label="Share ${esc(g.title)}" title="Share">${ICON.share}</button></div>`;
     const drillRowC = (d) => drillRow(d).replace('<div class="label">', '<div class="label"><div class="small">EXAM DRILL</div>');
     const byClass = {};
     (guides || []).forEach((g) => (byClass[classOf(g)] ||= []).push({ rank: termRank(g) * 2, html: guideRow(g) }));
@@ -907,6 +913,7 @@
       <div class="group">${byClass[c].map((r, i) => ({ ...r, i })).sort((a, b) => a.rank - b.rank || a.i - b.i).map((r) => r.html).join("")}</div>`).join("")}`;
     $$("[data-d]", view).forEach((b) => b.addEventListener("click", () => go("#/drill/" + enc(b.dataset.d))));
     $$("[data-g]", view).forEach((b) => b.addEventListener("click", () => go("#/guide/" + enc(b.dataset.g))));
+    $$("[data-share]", view).forEach((b) => b.addEventListener("click", () => shareGuide(b, guides.find((x) => x.id === b.dataset.share))));
   }
 
   // ---------- audio lectures ----------
@@ -1117,6 +1124,7 @@
       <div class="study-top">
         <button class="tbtn" id="g-close" aria-label="Close guide">${ICON.close}</button>
         <div class="qcount" style="flex:1;text-align:center;font-weight:600">${esc(g.title)}</div>
+        <button class="tbtn" id="g-share" aria-label="Share this guide" title="Share this guide">${ICON.share}</button>
         <button class="tbtn" id="g-top" aria-label="Back to top"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
       </div>
       <iframe class="guide-frame" id="g-frame" title="${esc(g.title)} study guide" src="guides/${esc(g.file)}?v=${g.version}"></iframe>
@@ -1149,6 +1157,7 @@
     document.addEventListener("visibilitychange", onHide);
     cleanup = () => { savePos(); document.removeEventListener("visibilitychange", onHide); };
     $("#g-close").addEventListener("click", () => go("#/drill"));
+    $("#g-share").addEventListener("click", (e) => shareGuide(e.currentTarget, g));
     $("#g-top").addEventListener("click", () => frame.contentWindow && frame.contentWindow.scrollTo({ top: 0, behavior: "smooth" }));
   }
 
